@@ -1,0 +1,23 @@
+# Argus — dependencies
+
+# Phase 1: Static Scanner
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+psycopg[binary]>=3.1.0
+pydantic>=2.0.0
+pytest>=7.0.0
+httpx>=0.24.0
+
+# Phase 2: Reasoning Agent
+groq>=0.4.0
+google-genai>=1.0.0
+ollama>=0.4.0
+tree-sitter>=0.23.0
+tree-sitter-python>=0.23.0
+python-dotenv>=1.0.0
+
+# Phase 4: Fix Agent + GitHub Integration
+PyGithub>=2.0.0
+
+# Phase 5+: Cloud Storage + Evaluation
+boto3>=1.28.0

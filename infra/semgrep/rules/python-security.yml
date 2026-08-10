@@ -1,0 +1,207 @@
+rules:
+  # ─── SQL Injection ───────────────────────────────────────────────────
+  - id: python-sql-injection-fstring
+    patterns:
+      - pattern: |
+          cursor.execute(f"...")
+    message: >
+      SQL injection via f-string interpolation in cursor.execute().
+      Use parameterized queries: cursor.execute("SELECT ... WHERE col = %s", (value,))
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-89"]
+      category: security
+
+  - id: python-sql-injection-format
+    patterns:
+      - pattern: |
+          cursor.execute("...".format(...))
+    message: >
+      SQL injection via str.format() in cursor.execute().
+      Use parameterized queries instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-89"]
+      category: security
+
+  - id: python-sql-injection-percent
+    patterns:
+      - pattern: |
+          cursor.execute("..." % ...)
+    message: >
+      SQL injection via %-formatting in cursor.execute().
+      Use parameterized queries instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-89"]
+      category: security
+
+  - id: python-sql-injection-concatenation
+    patterns:
+      - pattern: |
+          $CURSOR.execute($SQL + ...)
+    message: >
+      SQL injection via string concatenation.
+      Use parameterized queries.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-89"]
+      category: security
+
+  # ─── Command Injection ──────────────────────────────────────────────
+  - id: python-os-system-injection
+    pattern: os.system(...)
+    message: >
+      os.system() is vulnerable to command injection. Use subprocess.run()
+      with shell=False and a list of arguments instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-78"]
+      category: security
+
+  - id: python-os-popen-injection
+    pattern: os.popen(...)
+    message: >
+      os.popen() is vulnerable to command injection. Use subprocess.run()
+      with shell=False instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-78"]
+      category: security
+
+  - id: python-subprocess-shell-true
+    pattern: subprocess.run(..., shell=True, ...)
+    message: >
+      subprocess.run() with shell=True is vulnerable to command injection.
+      Pass arguments as a list with shell=False.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: ["CWE-78"]
+      category: security
+
+  - id: python-subprocess-call-shell
+    pattern: subprocess.call(..., shell=True, ...)
+    message: >
+      subprocess.call() with shell=True is vulnerable to command injection.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: ["CWE-78"]
+      category: security
+
+  # ─── Path Traversal ─────────────────────────────────────────────────
+  - id: python-path-traversal-open
+    patterns:
+      - pattern: open(request.$ATTR.get(...), ...)
+    message: >
+      Potential path traversal — opening a file path derived from user input.
+      Validate and sanitize the path.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: ["CWE-22"]
+      category: security
+
+  - id: python-path-join-user-input
+    patterns:
+      - pattern: os.path.join(..., request.$ATTR.get(...), ...)
+    message: >
+      Potential path traversal via os.path.join() with user-controlled input.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: ["CWE-22"]
+      category: security
+
+  # ─── XSS / Template Injection ───────────────────────────────────────
+  - id: python-flask-reflected-xss
+    patterns:
+      - pattern: |
+          return f"...<$TAG>...{$VAR}...</$TAG>..."
+    message: >
+      Potential reflected XSS — embedding user input directly in HTML via f-string.
+      Use Jinja2 auto-escaping templates or markupsafe.escape().
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: ["CWE-79"]
+      category: security
+
+  - id: python-make-response-html
+    patterns:
+      - pattern: make_response(f"...<...", ...)
+    message: >
+      Potential XSS — passing an f-string with user data to make_response().
+      Use render_template() with auto-escaping instead.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: ["CWE-79"]
+      category: security
+
+  # ─── Insecure Deserialization ───────────────────────────────────────
+  - id: python-pickle-load
+    pattern: pickle.load(...)
+    message: >
+      pickle.load() can execute arbitrary code during deserialization.
+      Use json.load() or a safe format instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-502"]
+      category: security
+
+  - id: python-yaml-unsafe-load
+    pattern: yaml.load(..., Loader=yaml.Loader, ...)
+    message: >
+      yaml.load() with unsafe Loader can execute arbitrary code.
+      Use yaml.safe_load() instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-502"]
+      category: security
+
+  # ─── Hardcoded Secrets ──────────────────────────────────────────────
+  - id: python-hardcoded-password
+    patterns:
+      - pattern: |
+          $VAR = "..."
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: (?i)(password|passwd|secret|api_key|apikey|token)
+    message: >
+      Hardcoded credential detected. Use environment variables or a secrets manager.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      cwe: ["CWE-798"]
+      category: security
+
+  # ─── Eval / Exec ────────────────────────────────────────────────────
+  - id: python-eval-injection
+    pattern: eval(...)
+    message: >
+      eval() can execute arbitrary code. Avoid eval() with untrusted input.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-95"]
+      category: security
+
+  - id: python-exec-injection
+    pattern: exec(...)
+    message: >
+      exec() can execute arbitrary code. Avoid exec() with untrusted input.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      cwe: ["CWE-95"]
+      category: security

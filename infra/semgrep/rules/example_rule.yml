@@ -1,0 +1,12 @@
+rules:
+  - id: python-exec-usage
+    languages: [python]
+    message: Avoid use of `exec()` — it's often unsafe and can lead to code injection.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: exec($CODE)
+          - pattern: eval($CODE)
+    metadata:
+      author: argus-dev
+    

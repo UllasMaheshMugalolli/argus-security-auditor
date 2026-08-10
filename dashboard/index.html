@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Argus — AI-Assisted Security Auditor Dashboard">
+    <title>Argus — Security Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/dashboard/static/style.css">
+</head>
+<body>
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+            </div>
+            <span class="brand-text">Argus</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-page="overview">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                <span>Overview</span>
+            </a>
+            <a href="#" class="nav-item" data-page="scans">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Scans</span>
+            </a>
+            <a href="#" class="nav-item" data-page="findings">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>Findings</span>
+            </a>
+            <a href="#" class="nav-item" data-page="analyses">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                <span>Analyses</span>
+            </a>
+            <a href="#" class="nav-item" data-page="verifications">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>Verifications</span>
+            </a>
+            <a href="#" class="nav-item" data-page="fixes">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                <span>Fixes</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="api-status" id="apiStatus">
+                <span class="status-dot"></span>
+                <span class="status-text">Connecting...</span>
+            </div>
+            <div class="ws-status" id="wsStatus">
+                <span class="status-dot"></span>
+                <span class="status-text">WS Stream Idle</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ─── Main Content ─── -->
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="page-title">
+                <h1 id="pageTitle">Overview</h1>
+                <p class="page-subtitle" id="pageSubtitle">Security posture at a glance</p>
+            </div>
+            <div class="top-actions">
+                <div class="scan-id-input">
+                    <label for="scanIdSelect">Scan ID:</label>
+                    <select id="scanIdSelect" class="input-select">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+
+                <div class="scan-id-input">
+                    <label for="providerSelect">Provider:</label>
+                    <select id="providerSelect" class="input-select">
+                        <option value="groq">Groq</option>
+                        <option value="gemini">Gemini</option>
+                        <option value="ollama">Ollama</option>
+                        <option value="mock">Mock</option>
+                    </select>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" id="openNewScanModalBtn">+ New Scan</button>
+                    <button class="btn btn-action" id="triggerAnalyzeBtn" title="Run LLM Reasoning Analysis">⚡ Analyze</button>
+                    <button class="btn btn-action" id="triggerVerifyBtn" title="Run Sandbox Exploit Verification">🧪 Verify</button>
+                    <button class="btn btn-action" id="triggerFixBtn" title="Auto-Generate Fixes & PR">🛠️ Fix</button>
+                    <button class="btn btn-danger" id="deleteScanBtn" title="Delete selected scan and its cloned repository">🗑️ Delete</button>
+                    <button class="btn btn-primary" id="refreshBtn">Refresh</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Overview Page -->
+        <section class="page active" id="page-overview">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon scan-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statScans">—</span>
+                        <span class="stat-label">Total Scans</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon finding-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statFindings">—</span>
+                        <span class="stat-label">Findings</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon confirmed-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statConfirmed">—</span>
+                        <span class="stat-label">Confirmed</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon fix-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statFixes">—</span>
+                        <span class="stat-label">Fixes Applied</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Pipeline Status</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="pipeline-visual">
+                            <div class="pipeline-step done" id="pStep1">
+                                <div class="step-dot"></div>
+                                <span>Scan</span>
+                            </div>
+                            <div class="pipeline-connector"></div>
+                            <div class="pipeline-step" id="pStep2">
+                                <div class="step-dot"></div>
+                                <span>Analyze</span>
+                            </div>
+                            <div class="pipeline-connector"></div>
+                            <div class="pipeline-step" id="pStep3">
+                                <div class="step-dot"></div>
+                                <span>Verify</span>
+                            </div>
+                            <div class="pipeline-connector"></div>
+                            <div class="pipeline-step" id="pStep4">
+                                <div class="step-dot"></div>
+                                <span>Fix</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Severity Breakdown</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="severity-bars" id="severityBars">
+                            <div class="severity-row"><span class="sev-label">ERROR</span><div class="sev-bar-track"><div class="sev-bar sev-error" style="width:0%"></div></div><span class="sev-count">0</span></div>
+                            <div class="severity-row"><span class="sev-label">WARNING</span><div class="sev-bar-track"><div class="sev-bar sev-warning" style="width:0%"></div></div><span class="sev-count">0</span></div>
+                            <div class="severity-row"><span class="sev-label">INFO</span><div class="sev-bar-track"><div class="sev-bar sev-info" style="width:0%"></div></div><span class="sev-count">0</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Recent Scans</h3></div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="recentScansTable">
+                            <thead><tr><th>ID</th><th>Repository</th><th>Findings</th><th>Started</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Scans Page -->
+        <section class="page" id="page-scans">
+            <div class="card">
+                <div class="card-header"><h3>All Scans</h3></div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="scansTable">
+                            <thead><tr><th>ID</th><th>Repository</th><th>Findings</th><th>Started</th><th>Finished</th><th>Action</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Findings Page -->
+        <section class="page" id="page-findings">
+            <div class="card">
+                <div class="card-header"><h3>Findings</h3><span class="badge" id="findingsCount">0</span></div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="findingsTable">
+                            <thead><tr><th>ID</th><th>Rule</th><th>File</th><th>Line</th><th>Severity</th><th>Message</th><th>Context</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analyses Page -->
+        <section class="page" id="page-analyses">
+            <div class="card">
+                <div class="card-header"><h3>LLM Analyses</h3><span class="badge" id="analysesCount">0</span></div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="analysesTable">
+                            <thead><tr><th>ID</th><th>Rule</th><th>File</th><th>Line</th><th>Provider</th><th>Score</th><th>True Positive</th><th>Explanation</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Verifications Page -->
+        <section class="page" id="page-verifications">
+            <div class="card">
+                <div class="card-header"><h3>Exploit Verifications</h3><span class="badge" id="verificationsCount">0</span></div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="verificationsTable">
+                            <thead><tr><th>ID</th><th>Rule</th><th>File</th><th>Line</th><th>Status</th><th>Runtime</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detail modal -->
+            <div class="modal-overlay" id="verifModal">
+                <div class="modal">
+                    <div class="modal-header">
+                        <h3>Verification Log & PoC</h3>
+                        <button class="modal-close" id="verifModalClose">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <pre class="log-viewer" id="verifLogViewer"></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fixes Page -->
+        <section class="page" id="page-fixes">
+            <div class="card">
+                <div class="card-header"><h3>Fix Patches</h3><span class="badge" id="fixesCount">0</span></div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table class="data-table" id="fixesTable">
+                            <thead><tr><th>ID</th><th>Rule</th><th>File</th><th>Line</th><th>Provider</th><th>Status</th><th>Branch</th><th>PR</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diff modal -->
+            <div class="modal-overlay" id="diffModal">
+                <div class="modal modal-wide">
+                    <div class="modal-header">
+                        <h3>Unified Diff</h3>
+                        <button class="modal-close" id="diffModalClose">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <pre class="diff-viewer" id="diffViewer"></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Code Context Modal -->
+        <div class="modal-overlay" id="contextModal">
+            <div class="modal modal-wide">
+                <div class="modal-header">
+                    <h3>Tree-Sitter Code Context</h3>
+                    <button class="modal-close" id="contextModalClose">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="contextDetails"></div>
+                    <pre class="log-viewer" id="contextCodeViewer"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Scan Modal -->
+        <div class="modal-overlay" id="newScanModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3>Start New Semgrep Scan</h3>
+                    <button class="modal-close" id="newScanModalClose">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="newScanForm" class="modal-form">
+                        <div class="form-group">
+                            <label for="repoPathInput">Target Repository Path:</label>
+                            <input type="text" id="repoPathInput" class="input-text" placeholder="e.g. D:/6th SEM/Argus or ." required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rulesDirInput">Rules Directory (optional):</label>
+                            <input type="text" id="rulesDirInput" class="input-text" placeholder="e.g. infra/rules">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Run Scan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── Live Output Console ─── -->
+        <footer class="live-console" id="liveConsole">
+            <div class="console-header" id="consoleHeader">
+                <div class="console-title">
+                    <span class="console-dot"></span>
+                    <span>Live Reasoning & Execution Output</span>
+                </div>
+                <button class="btn-console-toggle" id="consoleToggleBtn">▼</button>
+            </div>
+            <div class="console-body" id="consoleBody">
+                <pre class="console-output" id="consoleOutput">[Argus Console Ready — Live streaming events will appear here...]</pre>
+            </div>
+        </footer>
+    </main>
+
+    <script src="/dashboard/static/app.js"></script>
+</body>
+</html>
